@@ -1,24 +1,26 @@
 #!/usr/bin/env python3
-# ABOUTME: Checks validator 0.21 is Snowflake-only and the old 0.18/IDNA 0.5 chain is gone across tagid feature sets.
-# ABOUTME: Fails on Cargo errors rather than treating a failed inverse query as absence.
+# ABOUTME: Checks optional dependencies stay behind their features (validator, thiserror, itertools, tailcall, strum: snowflake;
+# ABOUTME: rand 0.9: ulid) and the old validator 0.18/IDNA 0.5 chain is gone. Fails on Cargo errors, never assumes absence.
 
 from pathlib import Path
 import re
 import subprocess
 
 ROOT = Path(__file__).resolve().parents[1]
+# (name, cargo args, snowflake-only deps expected, rand 0.9 expected)
 CASES = [
-    ("default", [], False),
-    ("minimal", ["--no-default-features"], False),
-    ("non-snowflake", ["--no-default-features", "--features", "derive,cuid,ulid,uuid,envelope,functional"], False),
-    ("lyra", ["--features", "disintegrate,envelope,sqlx,cuid,ulid"], False),
-    ("snowflake", ["--features", "snowflake"], True),
-    ("minimal-snowflake", ["--no-default-features", "--features", "snowflake"], True),
+    ("default", [], False, False),
+    ("minimal", ["--no-default-features"], False, False),
+    ("non-snowflake", ["--no-default-features", "--features", "derive,cuid,ulid,uuid,envelope,functional"], False, True),
+    ("lyra", ["--features", "disintegrate,envelope,sqlx,cuid,ulid"], False, True),
+    ("snowflake", ["--features", "snowflake"], True, False),
+    ("minimal-snowflake", ["--no-default-features", "--features", "snowflake"], True, False),
+    ("minimal-ulid", ["--no-default-features", "--features", "ulid"], False, True),
 ]
 
 
 def main():
-    for name, features, expected in CASES:
+    for name, features, expected, want_rand in CASES:
         result = subprocess.run(
             ["cargo", "tree", "-p", "tagid", "--target", "all",
              "-e", "normal,build", "--prefix", "none", "--format", "{p}", *features],
@@ -38,7 +40,24 @@ def main():
                           for package, version in packages)
             if present != want:
                 raise RuntimeError(f"{name}: expected {dependency} {version_prefix} present={want}")
-        print(f"PASS {name}: validator present={expected}, old chain absent", flush=True)
+        # tagid's own optional edges, depth 1: another crate (sqlx, disintegrate, cuid2) may still use them.
+        direct = subprocess.run(
+            ["cargo", "tree", "-p", "tagid", "--target", "all", "-e", "normal", "--depth", "1",
+             "--prefix", "none", "--format", "{p}", *features],
+            cwd=ROOT, capture_output=True, text=True, check=True, timeout=120,
+        )
+        own = set(re.findall(r"^([\w-]+) v(\S+)", direct.stdout, re.MULTILINE))
+        for dependency, version_prefix, want in [
+            ("thiserror", "2.", expected),
+            ("itertools", "0.14.", expected),
+            ("tailcall", "1.", expected),
+            ("strum", "0.28.", expected),
+            ("rand", "0.9.", want_rand),
+        ]:
+            present = any(package == dependency and version.startswith(version_prefix) for package, version in own)
+            if present != want:
+                raise RuntimeError(f"{name}: expected tagid's own {dependency} {version_prefix} present={want}")
+        print(f"PASS {name}: snowflake deps present={expected}, rand 0.9 present={want_rand}, old chain absent", flush=True)
 
 
 if __name__ == "__main__":

@@ -1,6 +1,6 @@
 [package]
 name = "tagid"
-version = "2.0.0"
+version = "2.1.0"
 edition = "2024"
 authors = ["Damon Rolfs <drolfs@gmail.com>"]
 description = "Defines a newtype labeled tagging for different types of ids."
@@ -34,8 +34,8 @@ envelope = ["iso8601-timestamp"]
 functional = ["frunk"]
 uuid = ["dep:uuid"]
 cuid = ["dep:cuid2"]
-ulid = ["dep:ulid"]
-snowflake = ["dep:rs-snowflake", "dep:validator"]
+ulid = ["dep:ulid", "dep:rand"]
+snowflake = ["dep:rs-snowflake", "dep:validator", "dep:thiserror", "dep:itertools", "dep:tailcall", "dep:strum", "dep:strum_macros"]
 
 
 
@@ -51,16 +51,16 @@ disintegrate = { version = "^4.0", optional = true }
 sqlx = { version = "^0.9.1", default-features = false, features = ["postgres", "uuid"], optional = true }
 frunk = { optional = true, version = "^0.4" }
 iso8601-timestamp = { optional = true, version = "^0.3", default-features = true }
-itertools = "^0.14"
+itertools = { version = "^0.14", optional = true }
 once_cell = "^1.20"
 pretty-type-name = "^1.0"
-rand = "^0.9"
+rand = { version = "^0.9", optional = true }
 serde = { version = "^1.0", features = ["derive"] }
 smol_str = { version = "^0.3", default-features = true, features = ["serde"] }
-strum = "^0.28"
-strum_macros = "^0.28"
-tailcall = "^1.0"
-thiserror = "^2.0"
+strum = { version = "^0.28", optional = true }
+strum_macros = { version = "^0.28", optional = true }
+tailcall = { version = "^1.0", optional = true }
+thiserror = { version = "^2.0", optional = true }
 validator = { version = "^0.21", features = ["derive"], optional = true }
 
 [dev-dependencies]

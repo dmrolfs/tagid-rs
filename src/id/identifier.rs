@@ -361,6 +361,66 @@ where
     }
 }
 
+/// Fallible construction: the ID value type's own [`TryFrom`] is the validation rule.
+///
+/// Validation lives in the value type rather than in `Id`, because `Id`'s serde and SQLx impls
+/// delegate to the value type: a rule kept there also holds when an `Id` is deserialized or
+/// decoded. Use a value type such as a `nutype` newtype (`sanitize`, `validate`) for external
+/// identifiers that must satisfy a rule; keep `String` where the value is truly opaque.
+///
+/// # Examples
+///
+/// ```ignore
+/// pub type ItemId = Id<Sourced<Item, External<Beads>>, ItemKey>; // ItemKey: TryFrom<&str>
+///
+/// let id = ItemId::try_from_source(raw)?;   // rejects what ItemKey rejects
+/// ```
+impl<T, ID> Id<T, ID>
+where
+    T: Label + ?Sized,
+{
+    /// Validates `raw` into the ID value type, then creates an `Id` from a canonical value.
+    ///
+    /// # Errors
+    ///
+    /// Returns the value type's [`TryFrom`] error when `raw` breaks its rule.
+    pub fn try_from_canonical<R>(raw: R) -> Result<Self, <ID as TryFrom<R>>::Error>
+    where
+        ID: TryFrom<R>,
+    {
+        ID::try_from(raw).map(Self::from_canonical)
+    }
+
+    /// Validates `raw` into the ID value type, then creates an `Id` from an external source.
+    ///
+    /// The fallible form of [`Id::from_source`], for external identifiers that must satisfy a
+    /// rule (for example "not empty") before the rest of a system can trust them.
+    ///
+    /// # Errors
+    ///
+    /// Returns the value type's [`TryFrom`] error when `raw` breaks its rule.
+    pub fn try_from_source<R>(raw: R) -> Result<Self, <ID as TryFrom<R>>::Error>
+    where
+        ID: TryFrom<R>,
+    {
+        ID::try_from(raw).map(Self::from_source)
+    }
+
+    /// Validates `raw` into the ID value type, then creates an `Id` supplied by a client.
+    ///
+    /// The fallible form of [`Id::from_client`].
+    ///
+    /// # Errors
+    ///
+    /// Returns the value type's [`TryFrom`] error when `raw` breaks its rule.
+    pub fn try_from_client<R>(raw: R) -> Result<Self, <ID as TryFrom<R>>::Error>
+    where
+        ID: TryFrom<R>,
+    {
+        ID::try_from(raw).map(Self::from_client)
+    }
+}
+
 impl<T: ?Sized, ID> Id<T, ID> {
     /// Creates an `Id` with a specific label and ID value.
     pub fn direct(label: impl AsRef<str>, id: ID) -> Self {

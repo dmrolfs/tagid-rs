@@ -62,10 +62,10 @@ mod tests {
     #[cfg(feature = "ulid")]
     use crate::id::ulid::Ulid;
     use crate::{CustomLabeling, MakeLabeling, NoLabeling};
-    use strass::assert_let;
     use pretty_assertions::assert_eq;
     use serde_test::{Token, assert_tokens};
     use static_assertions::assert_impl_all;
+    use strass::assert_let;
 
     #[test]
     fn test_auto_traits() {

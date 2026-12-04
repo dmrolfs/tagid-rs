@@ -5,6 +5,20 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.1.0] - 2026-12-04
+
+### Added
+
+- Fallible constructors `Id::try_from_source`, `Id::try_from_client`, and `Id::try_from_canonical`.
+  They validate through the ID value type's own `TryFrom`, so an external identifier that breaks a rule (for example "not empty") is rejected before an `Id` exists.
+  The rule lives in the value type (for example a `nutype` newtype), so it also holds for serde deserialize and SQLx decode, which delegate to the value type.
+
+### Changed
+
+- `thiserror`, `itertools`, `tailcall`, and `strum` are optional and enabled only by `snowflake`; `rand` 0.9 is optional and enabled only by `ulid`.
+  Builds without those features no longer compile them, so a consumer that bans `thiserror` can use tagid without a wrapper exception.
+  No public API changed: every item that used them was already behind `snowflake` or `ulid`.
+
 ## [2.0.0] - 2026-11-21
 
 ### Changed
