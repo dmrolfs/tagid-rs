@@ -118,7 +118,7 @@ Add `tagid` to your `Cargo.toml`:
 
 ```toml
 [dependencies]
-tagid = { version = "2.1", features = ["uuid", "sqlx"] }
+tagid = { version = "2.2", features = ["uuid", "sqlx"] }
 ```
 
 ## Examples

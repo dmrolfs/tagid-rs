@@ -187,67 +187,15 @@ impl Provenance for External<()> {
     type Descriptor = ();
 }
 
-// Specialized implementations for providers with vendor information
-impl Provenance for External<providers::Stripe> {
+// Any provider that names itself through `Vendor` is an `External` provenance, including a consumer's own
+// marker type: a closed list of impls here would make `External<TheirVendor>` impossible (orphan rule).
+impl<V> Provenance for External<V>
+where
+    V: Vendor + 'static + Send + Sync + Default + Clone,
+{
     const NAME: &'static str = "external";
     const SLUG: &'static str = "ext";
-    const VENDOR: Option<&'static str> = Some("stripe");
-    const LABEL_POLICY: LabelPolicy = LabelPolicy::ExternalKeyDefault;
-    type Descriptor = ();
-}
-
-impl Provenance for External<providers::Github> {
-    const NAME: &'static str = "external";
-    const SLUG: &'static str = "ext";
-    const VENDOR: Option<&'static str> = Some("github");
-    const LABEL_POLICY: LabelPolicy = LabelPolicy::ExternalKeyDefault;
-    type Descriptor = ();
-}
-
-impl Provenance for External<providers::Spark> {
-    const NAME: &'static str = "external";
-    const SLUG: &'static str = "ext";
-    const VENDOR: Option<&'static str> = Some("spark");
-    const LABEL_POLICY: LabelPolicy = LabelPolicy::ExternalKeyDefault;
-    type Descriptor = ();
-}
-
-impl Provenance for External<providers::Okta> {
-    const NAME: &'static str = "external";
-    const SLUG: &'static str = "ext";
-    const VENDOR: Option<&'static str> = Some("okta");
-    const LABEL_POLICY: LabelPolicy = LabelPolicy::ExternalKeyDefault;
-    type Descriptor = ();
-}
-
-impl Provenance for External<providers::AwsS3> {
-    const NAME: &'static str = "external";
-    const SLUG: &'static str = "ext";
-    const VENDOR: Option<&'static str> = Some("aws-s3");
-    const LABEL_POLICY: LabelPolicy = LabelPolicy::ExternalKeyDefault;
-    type Descriptor = ();
-}
-
-impl Provenance for External<providers::GoogleCloud> {
-    const NAME: &'static str = "external";
-    const SLUG: &'static str = "ext";
-    const VENDOR: Option<&'static str> = Some("google-cloud");
-    const LABEL_POLICY: LabelPolicy = LabelPolicy::ExternalKeyDefault;
-    type Descriptor = ();
-}
-
-impl Provenance for External<providers::Iceberg> {
-    const NAME: &'static str = "external";
-    const SLUG: &'static str = "ext";
-    const VENDOR: Option<&'static str> = Some("iceberg");
-    const LABEL_POLICY: LabelPolicy = LabelPolicy::ExternalKeyDefault;
-    type Descriptor = ();
-}
-
-impl Provenance for External<providers::Nessie> {
-    const NAME: &'static str = "external";
-    const SLUG: &'static str = "ext";
-    const VENDOR: Option<&'static str> = Some("nessie");
+    const VENDOR: Option<&'static str> = Some(V::VENDOR);
     const LABEL_POLICY: LabelPolicy = LabelPolicy::ExternalKeyDefault;
     type Descriptor = ();
 }
